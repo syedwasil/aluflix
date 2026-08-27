@@ -1,0 +1,10 @@
+
+> fumble@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.3 (Turbopack)
+- Local:         http://localhost:55889
+- Network:       http://10.174.11.101:55889
+✓ Ready in 414ms
+✓ Running next.config.ts took 40ms
+
