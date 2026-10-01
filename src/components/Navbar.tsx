@@ -13,9 +13,12 @@ import {
   Heart,
   Popcorn,
   LayoutGrid,
+  Dices,
+  MailOpen,
 } from "lucide-react";
 import { useAnimeMode } from "@/contexts/Providers";
 import { useTheme } from "@/contexts/ThemeContext";
+import EpisodeAlerts from "@/components/EpisodeAlerts";
 
 export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -82,6 +85,13 @@ export default function Navbar() {
             { href: "/tv", icon: Tv, label: "TV Shows" },
             { href: "/collections", icon: LayoutGrid, label: "Collections" },
             { href: "/my-list", icon: Heart, label: "My List" },
+            // Pink-theme-only love features
+            ...(theme === "pink"
+              ? [
+                  { href: "/date-night", icon: Dices, label: "Date Night" },
+                  { href: "/letters", icon: MailOpen, label: "Letters" },
+                ]
+              : []),
           ].map(({ href, icon: Icon, label }) => (
             <Link
               key={href}
@@ -96,6 +106,9 @@ export default function Navbar() {
 
         {/* Right side */}
         <div className="flex items-center gap-2">
+          {/* Episode Alerts */}
+          <EpisodeAlerts />
+
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
@@ -160,6 +173,12 @@ export default function Navbar() {
             { href: "/tv", icon: Tv, label: "TV Shows" },
             { href: "/collections", icon: LayoutGrid, label: "Collections" },
             { href: "/my-list", icon: Heart, label: "My List" },
+            ...(theme === "pink"
+              ? [
+                  { href: "/date-night", icon: Dices, label: "Date Night Roulette" },
+                  { href: "/letters", icon: MailOpen, label: "Love Letter Vault" },
+                ]
+              : []),
           ].map(({ href, icon: Icon, label }) => (
             <Link
               key={href}

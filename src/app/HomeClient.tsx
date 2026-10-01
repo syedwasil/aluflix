@@ -24,7 +24,8 @@ import ContinueWatching from "@/components/ContinueWatching";
 import TopTenRow from "@/components/TopTenRow";
 import AnniversaryCounter from "@/components/AnniversaryCounter";
 import DailyLoveQuote from "@/components/DailyLoveQuote";
-import { Shuffle, Sparkles } from "lucide-react";
+import { Shuffle, Sparkles, Dices, MailOpen } from "lucide-react";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface HomeClientProps {
   trendingMovies: MediaItem[];
@@ -54,6 +55,7 @@ export default function HomeClient({
   onTheAir: initOnTheAir,
 }: HomeClientProps) {
   const { animeMode } = useAnimeMode();
+  const { theme } = useTheme();
   const [trendingMovies, setTrendingMovies] = useState(initTrendingMovies);
   const [trendingTv, setTrendingTv] = useState(initTrendingTv);
   const [topRatedMovies, setTopRatedMovies] = useState(initTopRatedMovies);
@@ -287,6 +289,22 @@ export default function HomeClient({
                   <p className="text-sm text-[var(--muted)] max-w-md mx-auto">
                     Grab some popcorn, snuggle up, and pick a movie together. Every moment is better when we watch it side by side. 🤍
                   </p>
+                  {theme === "pink" && (
+                    <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
+                      <Link
+                        href="/date-night"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white text-sm font-bold hover:from-pink-600 hover:to-purple-600 transition-all shadow-lg shadow-pink-500/25 hover:scale-105"
+                      >
+                        <Dices className="w-4 h-4" /> Date Night Roulette
+                      </Link>
+                      <Link
+                        href="/letters"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--surface)] border border-pink-500/30 text-pink-300 text-sm font-bold hover:bg-pink-500/10 transition-all hover:scale-105"
+                      >
+                        <MailOpen className="w-4 h-4" /> Love Letter Vault 💌
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

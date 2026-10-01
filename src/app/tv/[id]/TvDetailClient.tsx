@@ -2,15 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Play, Star, Calendar, X, Heart, Sparkles } from "lucide-react";
+import { Play, Star, Calendar, X, Heart, Sparkles, Bell, BellRing } from "lucide-react";
 import { POSTER_W500, BACKDROP_ORIGINAL } from "@/lib/constants";
 import AddToListButton from "@/components/AddToListButton";
 import ShareButton from "@/components/ShareButton";
 import SeasonSelector from "@/components/SeasonSelector";
 import MediaRow from "@/components/MediaRow";
 import { useTheme } from "@/contexts/ThemeContext";
+import {
+  isFollowing,
+  toggleFollowedShow,
+} from "@/lib/storage";
 import type { TvDetail, CastMember, MediaItem } from "@/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface Props {
   show: TvDetail;
@@ -23,7 +27,22 @@ interface Props {
 export default function TvDetailClient({ show, cast, similar, recommendations, trailerKey }: Props) {
   const [showTrailer, setShowTrailer] = useState(false);
   const [showLove, setShowLove] = useState(false);
+  const [following, setFollowing] = useState(false);
   const { theme } = useTheme();
+
+  useEffect(() => {
+    setFollowing(isFollowing(show.id));
+  }, [show.id]);
+
+  const handleFollow = () => {
+    toggleFollowedShow({
+      id: show.id,
+      name: show.name,
+      posterPath: show.poster_path,
+    });
+    setFollowing((f) => !f);
+  };
+
   const year = show.first_air_date
     ? new Date(show.first_air_date).getFullYear()
     : "";
@@ -147,6 +166,26 @@ export default function TvDetailClient({ show, cast, similar, recommendations, t
               )}
               <AddToListButton item={mediaItem} />
               <ShareButton title={show.name} />
+              <button
+                onClick={handleFollow}
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg font-semibold transition-all ${
+                  following
+                    ? "bg-accent/20 text-accent border border-accent/30"
+                    : "bg-white/10 text-white hover:bg-white/20 border border-white/10"
+                }`}
+                title={
+                  following
+                    ? "Stop episode alerts"
+                    : "Get notified when new episodes drop"
+                }
+              >
+                {following ? (
+                  <BellRing className="w-4 h-4 animate-pulse" />
+                ) : (
+                  <Bell className="w-4 h-4" />
+                )}
+                {following ? "Following" : "Follow"}
+              </button>
               {theme === "pink" && (
                 <button
                   onClick={() => setShowLove(!showLove)}

@@ -1,4 +1,4 @@
-import { getMovieDetail, getTvDetail } from "@/lib/tmdb";
+import { getMovieDetail, getTvDetail, getTvShowEpisodes } from "@/lib/tmdb";
 import { notFound } from "next/navigation";
 import WatchClient from "./WatchClient";
 import type { MediaItem } from "@/types";
@@ -24,6 +24,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
   let rating = 0;
   let year = "";
   let runtime = 0;
+  let episodeRuntime = 0;
   let mediaItem: MediaItem | undefined;
 
   if (isTvShow) {
@@ -49,6 +50,16 @@ export default async function WatchPage({ params, searchParams }: Props) {
       media_type: "tv",
       popularity: 0,
     };
+    // Episode runtime for the auto-next countdown
+    if (season && episode) {
+      try {
+        const episodes = await getTvShowEpisodes(mediaId, season);
+        const ep = episodes.find((e) => e.episode_number === episode);
+        episodeRuntime = ep?.runtime ?? 0;
+      } catch {
+        episodeRuntime = 0;
+      }
+    }
   } else {
     const movie = await getMovieDetail(mediaId);
     if (!movie) notFound();
@@ -87,6 +98,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
       rating={rating}
       year={year}
       runtime={runtime}
+      episodeRuntime={episodeRuntime}
       mediaItem={mediaItem}
     />
   );

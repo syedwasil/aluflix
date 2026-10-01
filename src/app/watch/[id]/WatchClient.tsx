@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -11,6 +12,8 @@ import {
   Clock,
   Star,
   Heart,
+  SkipForward,
+  X,
 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import QuickActions from "@/components/QuickActions";
@@ -32,6 +35,7 @@ interface Props {
   rating?: number;
   year?: string;
   runtime?: number;
+  episodeRuntime?: number;
   mediaItem?: MediaItem;
 }
 
@@ -46,12 +50,46 @@ export default function WatchClient({
   rating,
   year,
   runtime,
+  episodeRuntime = 0,
   mediaItem,
 }: Props) {
   const { addContinueWatching } = useMyList();
   const { theme } = useTheme();
+  const router = useRouter();
   const [theater, setTheater] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [nextCountdown, setNextCountdown] = useState<number | null>(null);
+  const countdownActive = useRef(false);
+
+  // Auto-next episode: 10-second countdown near the end of the episode
+  const hasNextEpisode = isTvShow && !!season && !!episode;
+  useEffect(() => {
+    if (!hasNextEpisode || !episodeRuntime) return;
+    // Start the countdown 10s before the estimated end of the episode
+    const startDelay = Math.max(0, episodeRuntime * 60 - 10) * 1000;
+    const startTimer = setTimeout(() => {
+      if (countdownActive.current) return;
+      countdownActive.current = true;
+      setNextCountdown(10);
+    }, startDelay);
+    return () => {
+      clearTimeout(startTimer);
+      countdownActive.current = false;
+      setNextCountdown(null);
+    };
+  }, [hasNextEpisode, episodeRuntime, season, episode]);
+
+  // Tick the countdown down
+  useEffect(() => {
+    if (nextCountdown === null) return;
+    if (nextCountdown <= 0) {
+      // Time's up — jump to next episode
+      router.push(`/watch/${tmdbId}?s=${season}&e=${(episode ?? 1) + 1}`);
+      return;
+    }
+    const t = setTimeout(() => setNextCountdown((c) => (c ?? 0) - 1), 1000);
+    return () => clearTimeout(t);
+  }, [nextCountdown, router, tmdbId, season, episode]);
 
   const goBack = useCallback(() => {
     window.history.back();
@@ -126,7 +164,7 @@ export default function WatchClient({
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Player */}
       <div
-        className={`mx-auto transition-all duration-300 ${
+        className={`relative mx-auto transition-all duration-300 ${
           theater
             ? "fixed inset-0 z-50 bg-black"
             : "max-w-[1400px]"
@@ -138,6 +176,71 @@ export default function WatchClient({
           season={season}
           episode={episode}
         />
+
+        {/* Auto-next episode countdown */}
+        {nextCountdown !== null && (
+          <div className="absolute bottom-4 right-4 z-30 animate-fade-in-up">
+            <div className="glass rounded-2xl p-4 border border-[var(--border)] shadow-2xl shadow-black/50 min-w-[240px]">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-bold text-accent uppercase tracking-wider">
+                  Up Next
+                </span>
+                <button
+                  onClick={() => {
+                    setNextCountdown(null);
+                    countdownActive.current = true; // don't restart
+                  }}
+                  className="p-1 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface)] transition-colors"
+                  title="Cancel"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-sm text-[var(--foreground)] font-medium mb-3">
+                Season {season} · Episode {(episode ?? 1) + 1}
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="relative w-10 h-10 shrink-0">
+                  <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15"
+                      fill="none"
+                      stroke="var(--border)"
+                      strokeWidth="4"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15"
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="4"
+                      strokeDasharray="94.2"
+                      strokeDashoffset={94.2 * (1 - nextCountdown / 10)}
+                      strokeLinecap="round"
+                      style={{ transition: "stroke-dashoffset 1s linear" }}
+                    />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-black text-[var(--foreground)] tabular-nums">
+                    {nextCountdown}
+                  </span>
+                </div>
+                <button
+                  onClick={() =>
+                    router.push(
+                      `/watch/${tmdbId}?s=${season}&e=${(episode ?? 1) + 1}`
+                    )
+                  }
+                  className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-bold hover:bg-accent-hover transition-colors"
+                >
+                  <SkipForward className="w-4 h-4" /> Play Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Info section */}

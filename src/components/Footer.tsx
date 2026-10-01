@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Film, Tv, Heart, ExternalLink } from "lucide-react";
+import { Film, Tv, Heart, ExternalLink, Dices, MailOpen } from "lucide-react";
+import { useTheme } from "@/contexts/ThemeContext";
 
 export default function Footer() {
+  const { theme } = useTheme();
   return (
     <footer className="mt-20 border-t border-[var(--border)]">
       {/* Gradient glow at top */}
@@ -39,6 +41,16 @@ export default function Footer() {
               <Link href="/my-list" className="flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors">
                 <Heart className="w-3.5 h-3.5" /> My List
               </Link>
+              {theme === "pink" && (
+                <>
+                  <Link href="/date-night" className="flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors">
+                    <Dices className="w-3.5 h-3.5" /> Date Night
+                  </Link>
+                  <Link href="/letters" className="flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors">
+                    <MailOpen className="w-3.5 h-3.5" /> Love Letters
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 

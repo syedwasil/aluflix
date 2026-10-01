@@ -3,6 +3,8 @@ import type { MediaItem } from "@/types";
 const MY_LIST_KEY = "aluflix_my_list";
 const ANIME_MODE_KEY = "aluflix_anime_mode";
 const CONTINUE_WATCHING_KEY = "aluflix_continue_watching";
+const FOLLOWED_KEY = "aluflix_followed";
+const CUSTOM_LETTERS_KEY = "aluflix_letters";
 
 interface ContinueWatchingItem {
   id: number;
@@ -110,4 +112,101 @@ export function removeFromContinueWatching(
       !(w.id === id && w.season === season && w.episode === episode)
   );
   localStorage.setItem(CONTINUE_WATCHING_KEY, JSON.stringify(list));
+}
+
+// --- FOLLOWED SHOWS (new episode alerts) ---
+export interface FollowedShow {
+  id: number;
+  name: string;
+  posterPath: string | null;
+  followedAt: number;
+  /** Last episode air date we've already alerted about ("" = never alerted) */
+  notifiedAirDate: string;
+}
+
+export function getFollowedShows(): FollowedShow[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(FOLLOWED_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isFollowing(id: number): boolean {
+  return getFollowedShows().some((f) => f.id === id);
+}
+
+export function toggleFollowedShow(show: {
+  id: number;
+  name: string;
+  posterPath?: string | null;
+}): FollowedShow[] {
+  const list = getFollowedShows();
+  const exists = list.find((f) => f.id === show.id);
+  let next: FollowedShow[];
+  if (exists) {
+    next = list.filter((f) => f.id !== show.id);
+  } else {
+    next = [
+      ...list,
+      {
+        id: show.id,
+        name: show.name,
+        posterPath: show.posterPath ?? null,
+        followedAt: Date.now(),
+        notifiedAirDate: "",
+      },
+    ];
+  }
+  localStorage.setItem(FOLLOWED_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function markShowNotified(id: number, airDate: string): void {
+  const list = getFollowedShows().map((f) =>
+    f.id === id ? { ...f, notifiedAirDate: airDate } : f
+  );
+  localStorage.setItem(FOLLOWED_KEY, JSON.stringify(list));
+}
+
+// --- CUSTOM LOVE LETTERS ---
+export interface CustomLetter {
+  id: string;
+  title: string;
+  body: string;
+  unlockDate: string; // YYYY-MM-DD ("" = open anytime)
+  createdAt: number;
+}
+
+export function getCustomLetters(): CustomLetter[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_LETTERS_KEY);
+    const items: CustomLetter[] = raw ? JSON.parse(raw) : [];
+    return items.sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    return [];
+  }
+}
+
+export function addCustomLetter(letter: Omit<CustomLetter, "id" | "createdAt">): CustomLetter[] {
+  const list = getCustomLetters();
+  const next: CustomLetter[] = [
+    ...list,
+    {
+      ...letter,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: Date.now(),
+    },
+  ];
+  localStorage.setItem(CUSTOM_LETTERS_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function removeCustomLetter(id: string): CustomLetter[] {
+  const next = getCustomLetters().filter((l) => l.id !== id);
+  localStorage.setItem(CUSTOM_LETTERS_KEY, JSON.stringify(next));
+  return next;
 }
